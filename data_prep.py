@@ -1,33 +1,51 @@
+"""
+Prepara os dados do Projeto Oasis.
+
+Fontes:
+- PRF, Acidentes 2025 agrupados por ocorrência.
+- PRF, Acidentes 2026 agrupados por ocorrência.
+- CNES/DATASUS: arquivo cnes_ativo_esp_RJ.csv já presente na pasta.
+
+Saídas:
+- datatran_rj_2025_2026.csv
+- cnes_ativo_esp_RJ_servicos.csv
+
+Os campos da base de acidentes seguem as 33 colunas usadas pelo Oasis.
+"""
+
+from io import BytesIO
+from pathlib import Path
+import re
+import zipfile
+
 import pandas as pd
-import numpy as np
+import requests
 
-print("Baixando e processando os dados. Isso pode levar alguns segundos...")
 
-# URL direta do arquivo CSV no Google Drive, de 2026
-csv_url = "https://drive.google.com/uc?id=1exU-ynijoUW0MwGj7LOk1NDYuHtaGNru"
+PASTA = Path(__file__).parent
 
-# 1. Carregar os dados diretamente da URL
-df = pd.read_csv(csv_url, sep=';', encoding='latin1')
+# IDs dos arquivos vinculados na página oficial de Dados Abertos da PRF.
+ARQUIVOS_PRF = {
+    2025: "1-G3MdmHBt6CprDwcW99xxC4BZ2DU5ryR",
+    2026: "1A3IirNm0AzRaSosA1IS94DOVmvKsn0Ol",
+}
 
-# 2. Filtrar estado do Rio de Janeiro (equivalente ao WHERE uf = 'RJ')
-df_rj = df[(df['uf'] == 'RJ') & (df['br'] > 0)].copy()
+URL_PAGINA_PRF = (
+    "https://www.gov.br/prf/pt-br/acesso-a-informacao/"
+    "dados-abertos/dados-abertos-da-prf"
+)
 
-# 3. Tratamento de campos numéricos e conversão de vírgula para ponto
-df_rj['latitude'] = df_rj['latitude'].astype(str).str.replace(',', '.').astype(float)
-df_rj['longitude'] = df_rj['longitude'].astype(str).str.replace(',', '.').astype(float)
-df_rj['km'] = df_rj['km'].astype(str).str.replace(',', '.').astype(float)
-
-# 4. Criar identificação padronizada do corredor
-df_rj['nome_corredor'] = "BR-" + df_rj['br'].astype(str).str.zfill(3)
-
-# 5. Extração da hora para análise temporal (Corrigido para df_rj)
-df_rj['hora'] = pd.to_datetime(df_rj['horario'], format='%H:%M:%S').dt.hour
-
-# 6. Criar novas métricas (Movido para ANTES de salvar o CSV)
-df_rj['total_feridos'] = df_rj['feridos_graves'] + df_rj['feridos_leves']
-
-# 7. Salvar base tratada
-df_rj.to_csv('datatran2026_rj.csv', index=False)
-
-print(f"Total de registros processados no RJ: {len(df_rj)}")
-print("Arquivo 'datatran2026_rj.csv' gerado com sucesso!")
+COLUNAS = [
+    "id",
+    "data_inversa",
+    "dia_semana",
+    "horario",
+    "uf",
+    "br",
+    "km",
+    "municipio",
+    "causa_acidente",
+    "tipo_acidente",
+    "classificacao_acidente",
+    "fase_dia",
+    "sentido_via",
