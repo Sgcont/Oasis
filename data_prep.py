@@ -1,51 +1,61 @@
-"""
-Prepara os dados do Projeto Oasis.
+    )
+    df["latitude"] = pd.to_numeric(
+        df["latitude"].astype(str).str.replace(",", ".", regex=False),
+        errors="coerce",
+    )
+    df["longitude"] = pd.to_numeric(
+        df["longitude"].astype(str).str.replace(",", ".", regex=False),
+        errors="coerce",
+    )
 
-Fontes:
-- PRF, Acidentes 2025 agrupados por ocorrência.
-- PRF, Acidentes 2026 agrupados por ocorrência.
-- CNES/DATASUS: arquivo cnes_ativo_esp_RJ.csv já presente na pasta.
+    df["nome_corredor"] = (
+        "BR-" + df["br"].fillna(0).astype(int).astype(str).str.zfill(3)
+    )
+    df["hora"] = pd.to_datetime(
+        df["horario"], format="%H:%M:%S", errors="coerce"
+    ).dt.hour
 
-Saídas:
-- datatran_rj_2025_2026.csv
-- cnes_ativo_esp_RJ_servicos.csv
+    leves = pd.to_numeric(df["feridos_leves"], errors="coerce").fillna(0)
+    graves = pd.to_numeric(df["feridos_graves"], errors="coerce").fillna(0)
+    df["total_feridos"] = leves + graves
 
-Os campos da base de acidentes seguem as 33 colunas usadas pelo Oasis.
-"""
+    # Padroniza a ordem e o conjunto de colunas entre os dois anos.
+    for coluna in COLUNAS:
+        if coluna not in df.columns:
+            df[coluna] = pd.NA
 
-from io import BytesIO
-from pathlib import Path
-import re
-import zipfile
-
-import pandas as pd
-import requests
+    df["data_inversa"] = df["data_inversa"].dt.strftime("%Y-%m-%d")
+    return df[COLUNAS].copy()
 
 
-PASTA = Path(__file__).parent
+def preparar_cnes():
+    origem = PASTA / "cnes_ativo_esp_RJ.csv"
+    if not origem.exists():
+        raise FileNotFoundError(
+            "Não encontrei cnes_ativo_esp_RJ.csv. "
+            "Mantenha o arquivo original do CNES na pasta do projeto."
+        )
 
-# IDs dos arquivos vinculados na página oficial de Dados Abertos da PRF.
-ARQUIVOS_PRF = {
-    2025: "1-G3MdmHBt6CprDwcW99xxC4BZ2DU5ryR",
-    2026: "1A3IirNm0AzRaSosA1IS94DOVmvKsn0Ol",
-}
+    print("Filtrando a base CNES para hospitais e serviços de urgência...")
+    df = pd.read_csv(
+        origem,
+        sep=None,
+        engine="python",
+        encoding="latin1",
+        low_memory=False,
+    )
 
-URL_PAGINA_PRF = (
-    "https://www.gov.br/prf/pt-br/acesso-a-informacao/"
-    "dados-abertos/dados-abertos-da-prf"
-)
+    nome = (
+        df["no_fantasia"]
+        .fillna(df["no_razao_social"])
+        .fillna("Unidade sem nome informado")
+    )
+    eh_upa = nome.str.contains(r"\bUPA\b", case=False, regex=True)
+    df.loc[eh_upa, "ds_tipo_unidade"] = "PRONTO ATENDIMENTO"
 
-COLUNAS = [
-    "id",
-    "data_inversa",
-    "dia_semana",
-    "horario",
-    "uf",
-    "br",
-    "km",
-    "municipio",
-    "causa_acidente",
-    "tipo_acidente",
-    "classificacao_acidente",
-    "fase_dia",
-    "sentido_via",
+    df = df[df["ds_tipo_unidade"].isin(TIPOS_CNES)].copy()
+    df = df[COLUNAS_CNES].copy()
+
+    destino = PASTA / "cnes_ativo_esp_RJ_servicos.csv"
+    df.to_csv(destino, index=False, encoding="utf-8-sig")
+    print(f"Unidades CNES selecionadas: {len(df):,}".replace(",", "."))
