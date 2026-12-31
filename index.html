@@ -2,78 +2,239 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Projeto Oasis: saúde e segurança viária</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#23262b">
   <meta name="description" content="Acidentes nas rodovias federais do RJ e o acesso à rede de saúde.">
+  <title>Projeto Oasis: saúde e segurança viária</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@stlite/browser@1.14.0/build/stlite.css">
+
   <style>
-    body { margin: 0; }
-    /* Tela de espera, some quando o app em Python aparece */
-    #carregando {
-      position: fixed; inset: 0; z-index: 1000000;
-      display: flex; flex-direction: column; justify-content: center; align-items: center;
-      gap: 1.25rem; padding: 1.5rem; text-align: center;
-      background: #23262b; color: #f4f4f1; font-family: system-ui, sans-serif;
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      min-width: 0;
+      min-height: 100%;
+      margin: 0;
+      overflow-x: hidden;
     }
+
+    #root, #root > div, .stApp,
+    [data-testid="stAppViewContainer"],
+    [data-testid="stMain"] {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+    }
+
+    [data-testid="stMainBlockContainer"] {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+    }
+
+    [data-testid="stHorizontalBlock"] {
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    [data-testid="stPlotlyChart"],
+    [data-testid="stDeckGlJsonChart"],
+    [data-testid="stDataFrame"] {
+      max-width: 100%;
+      min-width: 0;
+    }
+
+    [data-testid="stDataFrame"] {
+      overflow-x: auto;
+    }
+
+    /* Tela de espera */
+    #carregando {
+      position: fixed;
+      inset: 0;
+      z-index: 1000000;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 1.25rem;
+      padding: 1.5rem;
+      text-align: center;
+      background: #23262b;
+      color: #f4f4f1;
+      font-family: system-ui, sans-serif;
+    }
+
     #carregando h1 { margin: 0; font-size: clamp(2rem, 8vw, 3.5rem); }
     #carregando p { margin: 0; max-width: 34rem; line-height: 1.6; }
-    /* Faixa tracejada de rodovia em movimento */
+
     .faixa {
-      width: min(22rem, 80vw); height: 6px;
+      width: min(22rem, 80vw);
+      height: 6px;
       background: repeating-linear-gradient(90deg, #f2c230 0 32px, transparent 32px 56px);
       animation: andar .8s linear infinite;
     }
+
     @keyframes andar { to { background-position: 56px 0; } }
-    @media (prefers-reduced-motion: reduce) { .faixa { animation: none; } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .faixa { animation: none; }
+    }
+
+    /* Ajustes específicos para celulares e telas estreitas */
+    @media (max-width: 768px) {
+      body, #root, .stApp,
+      [data-testid="stAppViewContainer"],
+      [data-testid="stMain"],
+      [data-testid="stMainBlockContainer"] {
+        width: 100% !important;
+        max-width: 100vw !important;
+        min-width: 0 !important;
+        overflow-x: hidden !important;
+      }
+
+      [data-testid="stMainBlockContainer"] {
+        padding: 1rem .75rem 2rem !important;
+      }
+
+      /* Cards e métricas deixam de ficar espremidos lado a lado. */
+      [data-testid="stHorizontalBlock"] {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: .65rem !important;
+        width: 100% !important;
+      }
+
+      [data-testid="stHorizontalBlock"] > [data-testid="column"] {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        flex: 1 1 100% !important;
+      }
+
+      /* Abas permitem rolagem horizontal sem alargar a página inteira. */
+      .stTabs [data-baseweb="tab-list"] {
+        max-width: 100%;
+        overflow-x: auto;
+        flex-wrap: nowrap;
+      }
+
+      .stTabs [data-baseweb="tab"] {
+        white-space: nowrap;
+      }
+
+      /* O menu lateral fica dentro da largura do telefone. */
+      [data-testid="stSidebar"] {
+        max-width: min(88vw, 320px) !important;
+      }
+
+      /* Gráficos e mapas ocupam a largura disponível. */
+      [data-testid="stPlotlyChart"],
+      [data-testid="stDeckGlJsonChart"],
+      .js-plotly-plot,
+      .plot-container,
+      .svg-container {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+      }
+
+      [data-testid="stDeckGlJsonChart"] iframe {
+        width: 100% !important;
+        max-width: 100% !important;
+        height: min(52vh, 360px) !important;
+      }
+
+      /* Tabelas grandes rolam dentro do próprio painel. */
+      [data-testid="stDataFrame"],
+      [data-testid="stTable"] {
+        width: 100% !important;
+        max-width: 100% !important;
+        overflow-x: auto !important;
+      }
+
+      /* Evita zoom automático ao tocar em campos no Safari/iOS. */
+      input, textarea, select, button {
+        font-size: 16px !important;
+        max-width: 100%;
+      }
+
+      img, svg, canvas, iframe {
+        max-width: 100%;
+      }
+
+      pre, code {
+        overflow-x: auto;
+        max-width: 100%;
+      }
+    }
   </style>
 </head>
+
 <body>
-  <div id="carregando" role="status">
+  <div id="carregando" role="status" aria-live="polite">
     <h1>Projeto Oasis</h1>
     <div class="faixa"></div>
-    <p id="mensagem">Carregando o Python no seu navegador. Na primeira visita isso pode levar um minuto.</p>
+    <p id="mensagem">Carregando a interface e os dados. Na primeira visita, aguarde a inicialização do aplicativo.</p>
   </div>
+
   <div id="root"></div>
 
   <script type="module">
-    // Arquivos originais do repositório, sem nenhuma alteração
     const arquivos = [
-      "app.py", "utils.py", "riscos.py", "planejamento.py",
-      "paginas/inicio.py", "paginas/mapa.py", "paginas/analises.py",
-      "paginas/distancia_hospitais.py", "paginas/planejamento_unidades.py",
-      "datatran2026_rj.csv", "cnes_ativo_esp_RJ.csv",
+      "app.py",
+      "utils.py",
+      "riscos.py",
+      "planejamento.py",
+      "paginas/inicio.py",
+      "paginas/mapa.py",
+      "paginas/analises.py",
+      "paginas/distancia_hospitais.py",
+      "paginas/planejamento_unidades.py",
+      "datatran_rj_2025_2026.csv",
+      "cnes_ativo_esp_RJ_servicos.csv"
     ];
 
     const root = document.getElementById("root");
     const tela = document.getElementById("carregando");
 
-    // Remove a tela de espera quando o Streamlit desenhar um título (ou um erro)
     const observador = new MutationObserver(() => {
       if (root.querySelector('[data-testid="stHeading"], [data-testid="stException"]')) {
         tela.remove();
         observador.disconnect();
       }
     });
+
     observador.observe(root, { childList: true, subtree: true });
-    // Depois de 2 minutos libera a tela de qualquer jeito, para os avisos do stlite aparecerem
     setTimeout(() => tela.remove(), 120000);
 
     try {
-      const { mount } = await import("https://cdn.jsdelivr.net/npm/@stlite/browser@1.14.0/build/stlite.js");
+      const { mount } = await import(
+        "https://cdn.jsdelivr.net/npm/@stlite/browser@1.14.0/build/stlite.js"
+      );
+
       mount({
         entrypoint: "app.py",
-        requirements: ["pydeck", "plotly", "scipy"],
-        // Cada nome vira { "caminho": { url: endereço completo do arquivo } }
+        // SciPy não é usado pelo código do Oasis; removê-lo reduz downloads e memória.
+        requirements: ["pydeck", "plotly"],
         files: Object.fromEntries(
-          arquivos.map((nome) => [nome, { url: new URL(nome, location.href).href }])
+          arquivos.map((nome) => [
+            nome,
+            { url: new URL(nome, location.href).href }
+          ])
         ),
-        streamlitConfig: { "client.toolbarMode": "viewer" },
+        streamlitConfig: {
+          "client.toolbarMode": "viewer"
+        }
       }, root);
     } catch (erro) {
       document.getElementById("mensagem").textContent =
-        "Não foi possível carregar o app. Verifique a conexão e recarregue a página.";
+        "Não foi possível carregar o Oasis. Verifique a conexão e recarregue a página.";
       console.error(erro);
     }
   </script>
 </body>
 </html>
+
