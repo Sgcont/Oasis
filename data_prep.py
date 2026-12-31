@@ -223,7 +223,6 @@ def preparar_cnes():
         sep=None,
         engine="python",
         encoding="latin1",
-        low_memory=False,
     )
 
     nome = (
