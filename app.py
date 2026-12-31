@@ -2,7 +2,11 @@ import streamlit as st
 
 from utils import filtros_sidebar, load_data
 
-st.set_page_config(page_title="Projeto Oasis - Saúde e segurança viária", layout="wide")
+st.set_page_config(
+    page_title="Projeto Oasis - Saúde e segurança viária",
+    layout="wide",
+    initial_sidebar_state="auto",
+)
 
 pg = st.navigation(
     [
@@ -14,7 +18,7 @@ pg = st.navigation(
     ]
 )
 
-# Os filtros ficam aqui para valer em todas as páginas que usam dados filtrados
+# Os filtros ficam aqui para valer em todas as páginas que usam dados filtrados.
 if pg.title != "Início":
     df_filtrado = filtros_sidebar(load_data())
     if df_filtrado.empty:
